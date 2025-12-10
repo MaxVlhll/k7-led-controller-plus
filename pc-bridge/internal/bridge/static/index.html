@@ -869,8 +869,10 @@ function applyVersionInfo(info) {
     return;
   }
   const target = info.target || '';
-  chip.textContent = target ? `v${version} · ${target}` : `v${version}`;
-  chip.title = `Firmware ${version}${target ? ` (${target})` : ''}${info.git && info.git !== 'unknown' ? ` · ${info.git}` : ''}`;
+  const rtcLabel = { ok: 'RTC', not_set: 'RTC not set' }[info.rtc] || '';
+  const rtcTitle = { ok: 'DS3231 clock fitted and set', not_set: 'DS3231 fitted but not set yet', absent: 'No hardware clock' }[info.rtc] || '';
+  chip.textContent = (target ? `v${version} · ${target}` : `v${version}`) + (rtcLabel ? ` · ${rtcLabel}` : '');
+  chip.title = `Firmware ${version}${target ? ` (${target})` : ''}${info.git && info.git !== 'unknown' ? ` · ${info.git}` : ''}${rtcTitle ? ` · ${rtcTitle}` : ''}`;
   chip.style.display = 'inline-flex';
 }
 

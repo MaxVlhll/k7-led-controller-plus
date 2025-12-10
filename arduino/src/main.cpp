@@ -1,5 +1,6 @@
 #include <Arduino.h>
 #include <WiFi.h>
+#include <sys/time.h>
 #include <ESPmDNS.h>
 #include <LittleFS.h>
 #include <WebServer.h>
@@ -12,6 +13,7 @@
 #include "SetupPortal.h"
 #include "ApiServer.h"
 #include "Storage.h"
+#include "Rtc.h"
 
 static WebServer server(80);
 static constexpr const char* MDNS_HOSTNAME = "k7controller";
@@ -140,6 +142,21 @@ void setup() {
     gLampMutex = xSemaphoreCreateMutex();
     migrateLegacyUserData();
 
+    // Optional DS3231: restore the clock before any schedule/effect code runs,
+    // so a power cut no longer leaves the controller waiting for a browser.
+    if (rtcBegin()) {
+        if (rtcRestoreSystemClock()) {
+            time_t now = time(nullptr);
+            struct tm t;
+            gmtime_r(&now, &t);
+            Serial.printf("[rtc] clock restored: %04d-%02d-%02d %02d:%02d:%02d\n",
+                          t.tm_year + 1900, t.tm_mon + 1, t.tm_mday,
+                          t.tm_hour, t.tm_min, t.tm_sec);
+        } else {
+            Serial.println("[rtc] DS3231 not set yet — open the web UI once to set it");
+        }
+    }
+
     String lampSsid, device;
     if (!loadConfig(lampSsid, device)) {
         Serial.println("No config — starting setup portal");
@@ -233,6 +250,28 @@ void loop() {
             }
         }
         sBtnWasPressed = btnPressed;
+    }
+
+    // Correct ESP32 clock drift from the DS3231 every 6 h. Only small offsets
+    // are corrected: a large gap means the browser set a new time (e.g. a DST
+    // change) that the RTC failed to store, and the browser wins.
+    {
+        static constexpr uint32_t RTC_RESYNC_MS     = 6UL * 3600UL * 1000UL;
+        static constexpr time_t   RTC_MAX_DRIFT_SEC = 120;
+        static uint32_t lastRtcSync = millis();
+        if (rtcPresent() && millis() - lastRtcSync > RTC_RESYNC_MS) {
+            lastRtcSync = millis();
+            time_t rtcNow;
+            if (rtcRead(rtcNow)) {
+                time_t sysNow = time(nullptr);
+                time_t diff   = sysNow > rtcNow ? sysNow - rtcNow : rtcNow - sysNow;
+                if (diff > 1 && diff <= RTC_MAX_DRIFT_SEC) {
+                    struct timeval tv = {rtcNow, 0};
+                    settimeofday(&tv, nullptr);
+                    Serial.printf("[rtc] drift corrected (%lds)\n", (long)diff);
+                }
+            }
+        }
     }
 
     // Reconnect STA + restart mDNS/server if WiFi drops.

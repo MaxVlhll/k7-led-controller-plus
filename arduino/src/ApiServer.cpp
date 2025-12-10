@@ -5,6 +5,7 @@
 #include "Moon.h"
 #include "K7Lamp.h"
 #include "BuildInfo.h"
+#include "Rtc.h"
 #include <LittleFS.h>
 #include <ArduinoJson.h>
 #include <WebServer.h>
@@ -469,6 +470,7 @@ void setupApiServer(WebServer& server) {
         caps["setup_portal"] = true;
         caps["logs"] = true;
         caps["persistent_controller_clock"] = true;
+        caps["hardware_rtc"] = rtcPresent();
         sendJson(server, doc);
     });
 
@@ -480,6 +482,7 @@ void setupApiServer(WebServer& server) {
         doc["git"] = K7_STRINGIFY(K7_BUILD_GIT);
         doc["build_date"] = __DATE__;
         doc["build_time"] = __TIME__;
+        doc["rtc"] = !rtcPresent() ? "absent" : (rtcTimeValid() ? "ok" : "not_set");
         sendJson(server, doc);
     });
 
@@ -717,6 +720,10 @@ void setupApiServer(WebServer& server) {
             time_t ts = (time_t)(doc["timestamp"].as<long long>() / 1000);
             struct timeval tv = {ts, 0};
             settimeofday(&tv, nullptr);
+            // Keep the optional DS3231 in step with the browser's clock so the
+            // time survives a power cut.
+            if (rtcPresent() && !rtcWrite(ts))
+                Serial.println("[rtc] write FAILED");
             rebuildEffectiveSchedule();
             if (!gFeedActive && !gRampActive && gLampAutoMode)
                 queueCurrentLampStatePush();

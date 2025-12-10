@@ -77,6 +77,23 @@ Two boards are supported:
 
 Either board draws ~80 mA and can run from any USB phone charger.
 
+### Optional: DS3231 real-time clock
+
+The lamp network has no internet, so the controller's clock is set by your browser when you open the web UI. After a power cut the clock is unknown until someone opens the UI again, and scheduled output (Smooth Ramp, Acclimation, Lunar…) is paused in the meantime.
+
+Fit a DS3231 module on I2C and the clock is restored at boot, kept in sync each time the UI sends the time, and used to correct ESP32 drift every 6 hours. Without a module, nothing changes.
+
+| Board | SDA | SCL |
+|-------|-----|-----|
+| **Seeed XIAO ESP32-S3** | D4 (GPIO5) | D5 (GPIO6) |
+| **ESP32-S3 SuperMini** | GPIO8 | GPIO9 |
+
+Power the module from 3V3 and GND. Other pins can be set with `-DK7_RTC_SDA=<gpio> -DK7_RTC_SCL=<gpio>` in `platformio.ini`. The version chip in the UI shows `RTC` when the clock is fitted and set.
+
+> Common "ZS-042" DS3231 + AT24C32 boards include a charging circuit for a rechargeable LIR2032. With a standard CR2032 cell, remove the 200 Ω resistor (or the diode) next to the battery holder.
+
+The RTC stores local wall-clock time, like the controller itself. After a daylight-saving change, open the UI once to update it.
+
 ---
 
 ## Documentation
