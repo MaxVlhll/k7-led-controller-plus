@@ -412,7 +412,12 @@ void setupApiServer(WebServer& server) {
                         ua.indexOf("iPhone") >= 0 || ua.indexOf("iPad")    >= 0));
         const char* path = mobile ? "/static/mobile.html" : "/static/index.html";
         File f = LittleFS.open(path, "r");
-        if (!f) { server.send(404, "text/plain", "Not found"); return; }
+        if (!f) {
+            // K7 Controller Plus: web UI missing (e.g. interrupted update) → recovery page
+            server.sendHeader("Location", "/update");
+            server.send(302, "text/plain", "Web UI missing, see /update");
+            return;
+        }
         server.streamFile(f, "text/html");
         f.close();
     });
@@ -475,6 +480,7 @@ void setupApiServer(WebServer& server) {
         caps["hardware_rtc"] = rtcPresent();
         caps["clouds"] = true;      // K7 Controller Plus
         caps["plus_dli"] = true;    // K7 Controller Plus: light-dose calibration storage
+        caps["plus_ota"] = true;    // K7 Controller Plus: browser updates at /update
         sendJson(server, doc);
     });
 

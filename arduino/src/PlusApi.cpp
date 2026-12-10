@@ -1,5 +1,6 @@
 #include "PlusApi.h"
 #include "Clouds.h"
+#include "PlusOta.h"
 #include "Config.h"
 #include "Storage.h"
 #include <ArduinoJson.h>
@@ -32,6 +33,8 @@ void loadDli(JsonDocument& doc) {
 }  // namespace
 
 void setupPlusApi(WebServer& server) {
+    setupPlusOta(server);   // /update page + /api/update/*
+
     // ── /api/clouds/* ────────────────────────────────────────────────────────
     server.on("/api/clouds/status", HTTP_GET, [&server]() {
         JsonDocument doc;

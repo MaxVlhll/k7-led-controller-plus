@@ -175,6 +175,31 @@ def copy_component_bins(variant: str, version: str, bins: dict[str, Path], boot_
     return out
 
 
+def make_update_package(variant: str, version: str, bins: dict[str, Path]) -> Path:
+    """K7 Controller Plus: build the .k7plus file used by the /update page.
+
+    Layout: b"K7PLUS01" + u32 LE header length + JSON header + firmware + web UI image.
+    The web UI image is trimmed of trailing 0xFF (erased flash) to keep uploads short.
+    """
+    import hashlib, struct
+    app = bins["firmware"].read_bytes()
+    fs = bins["littlefs"].read_bytes().rstrip(b"\xff")
+    fs += b"\xff" * (-len(fs) % 4)
+    header = json.dumps({
+        "format": 1,
+        "version": version,
+        "target": variant,
+        "app_size": len(app),
+        "app_md5": hashlib.md5(app).hexdigest(),
+        "fs_size": len(fs),
+        "fs_md5": hashlib.md5(fs).hexdigest(),
+    }, separators=(",", ":")).encode()
+    out = DIST / f"k7controller-{variant}-update-v{version}.k7plus"
+    out.write_bytes(b"K7PLUS01" + struct.pack("<I", len(header)) + header + app + fs)
+    print(f"wrote {out} ({len(out.read_bytes()) // 1024} KB, web UI {len(fs) // 1024} KB)")
+    return out
+
+
 def generate_manifest(variant: str, version: str, component_bins: dict[str, Path]) -> dict:
     spec = VARIANTS[variant]
     display_names = {"supermini": "SuperMini", "xiao": "XIAO"}
@@ -213,6 +238,12 @@ def deploy_to_website(version: str, all_files: list[Path]) -> None:
         src = DIST / f"manifest-{variant}-v{version}.json"
         if src.exists():
             shutil.copy2(src, LATEST / f"manifest-{variant}.json")
+
+    # K7 Controller Plus: stable names for the update packages linked from flash.html
+    for variant in VARIANTS:
+        src = DIST / f"k7controller-{variant}-update-v{version}.k7plus"
+        if src.exists():
+            shutil.copy2(src, LATEST / f"k7plus-update-{variant}.k7plus")
 
     # Update the ?v= cache-buster in flash.html
     html = FLASH_HTML.read_text(encoding="utf-8")
@@ -316,6 +347,8 @@ def main() -> int:
         merged = merge_binary(variant, version, bins, boot_app0, esptool)
         all_dist_files.append(merged)
         merged_bins.append(merged)
+
+        all_dist_files.append(make_update_package(variant, version, bins))
 
         manifest = generate_manifest(variant, version, component_bins)
         manifest_versioned = DIST / f"manifest-{variant}-v{version}.json"

@@ -5,6 +5,7 @@
 > - **Optional DS3231 real-time clock**: the controller restores the time on its own after a power cut (see [Optional: DS3231 real-time clock](#optional-ds3231-real-time-clock)).
 > - **Clouds**: short random dips in brightness during the bright part of the day, with adjustable depth and frequency.
 > - **Daily light dose**: the day's light dose under the schedule chart, in mol/m²/day (DLI) once you save one PAR reading.
+> - **Updates over WiFi**: upload a `.k7plus` file at `/update` from any browser, phone included. Needs one USB flash first (two-slot memory layout); schedules and settings are kept.
 >
 > Flash it from your browser: **[maxvlhll.github.io/k7-led-controller-plus](https://maxvlhll.github.io/k7-led-controller-plus/flash.html)**. Report issues with the Plus additions [here](https://github.com/MaxVlhll/k7-led-controller-plus/issues), not on the original project.
 >

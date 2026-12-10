@@ -1,6 +1,7 @@
 /* K7 Controller Plus — UI additions shared by index.html (desktop) and mobile.html.
  *
  *  - Clouds effect card (needs firmware capability "clouds")
+ *  - "Update" link next to the version (opens the firmware's /update page)
  *  - Daily light dose under the schedule chart, with an optional PAR calibration
  *    (stored on the controller when it reports "plus_dli", otherwise in this browser)
  *
@@ -315,6 +316,26 @@
     try { applyCloudsUI(await api('GET', '/api/clouds/status')); } catch (_) {}
   }
 
+  // ── Firmware update link (opens the /update page embedded in the firmware) ─
+  function mountUpdateLink() {
+    if (document.getElementById('plusUpdateLink')) return;
+    if (isDesktop) {
+      // Desktop: small link next to the version chip
+      const chip = document.getElementById('versionChip');
+      if (!chip) return;
+      const link = el(`<a id="plusUpdateLink" class="plus-update-link" href="/update" title="Install a firmware update from a .k7plus file">Update</a>`);
+      chip.parentNode.insertBefore(link, chip.nextSibling);
+    } else {
+      // Mobile: the header is full, so add a row under Backup / Restore
+      const backupRow = document.querySelector('button[onclick="exportBackup()"]')?.closest('.profile-row');
+      if (!backupRow) return;
+      const row = el(`<div class="profile-row" style="padding-top:0">
+          <a id="plusUpdateLink" class="profile-save plus-update-row" href="/update" title="Install a firmware update from a .k7plus file">Firmware update</a>
+        </div>`);
+      backupRow.parentNode.insertBefore(row, backupRow.nextSibling);
+    }
+  }
+
   // ── Styles ─────────────────────────────────────────────────────────────────
   function injectStyles() {
     const css = `
@@ -334,6 +355,10 @@
       .plus-dose-msg:empty { display: none; }
       .plus-select { background: var(--surface2); border: 1px solid var(--border); color: var(--text); border-radius: 4px; padding: 3px 4px; font: inherit; font-size: 0.8rem; max-width: 100%; }
       .plus-hint { font-size: 0.75rem; margin: 4px 0 6px; }
+      .plus-update-link { display: inline-flex; align-items: center; min-height: 22px; padding: 2px 8px; margin-left: 6px; border: 1px solid var(--border); border-radius: 6px; color: var(--muted); font-size: 0.74rem; text-decoration: none; white-space: nowrap; }
+      .plus-update-link:hover { color: var(--text); border-color: #8E7DFF; }
+      .plus-update-link:focus-visible, .plus-update-row:focus-visible { outline: 2px solid #8E7DFF; outline-offset: 2px; }
+      .plus-update-row { flex: 1; text-align: center; text-decoration: none; display: block; }
       .fx-row-wrap[data-fx="clouds"].active .fx-tog { border-color: rgba(148,163,184,0.7); background: rgba(148,163,184,0.16); color: #cbd5e1; }
       .fx-row-wrap[data-fx="clouds"].active .fx-name { color: #cbd5e1; }
       .fx-tog.on-clouds { border-color: rgba(148,163,184,0.7); background: rgba(148,163,184,0.16); color: #cbd5e1; }
@@ -356,6 +381,7 @@
     injectStyles();
     mountDose();
     loadDli();
+    if (hasCap('plus_ota')) mountUpdateLink();
     if (hasCap('clouds')) {
       mountClouds();
       pollClouds();
