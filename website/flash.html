@@ -1,264 +1,363 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="fr">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>K7 LED Controller - Flash Firmware</title>
-    <meta name="description" content="Flash K7 LED Controller firmware directly from your browser. No software installation required!">
-    <script type="module" src="https://unpkg.com/esp-web-tools@9.4.3/dist/web/install-button.js?module"></script>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <style>
-        .flash-button {
-            background: linear-gradient(135deg, #0369a1 0%, #0c4a6e 100%);
-            transition: all 0.3s ease;
-        }
-        .flash-button:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 8px 25px rgba(3, 105, 161, 0.3);
-        }
-        .board-card {
-            transition: all 0.3s ease;
-            border: 2px solid transparent;
-        }
-        .board-card:hover {
-            border-color: #0369a1;
-            transform: translateY(-4px);
-        }
-        .feature-icon {
-            background: linear-gradient(135deg, #0369a1 0%, #0c4a6e 100%);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            background-clip: text;
-        }
-        .kofi-button {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            min-height: 2.25rem;
-            padding: 0 0.9rem;
-            border-radius: 999px;
-            background: #ff5e5b;
-            color: white;
-            font-weight: 700;
-            box-shadow: 0 2px 8px rgba(255, 94, 91, 0.25);
-            transition: background 0.2s ease, transform 0.2s ease;
-        }
-        .kofi-button:hover {
-            background: #e24c49;
-            transform: translateY(-1px);
-        }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>K7 Controller Plus · Flasher le firmware</title>
+<meta name="description" content="K7 Controller Plus : fork enrichi du K7 LED Controller pour rampes Noopsyche K7. Flashez votre ESP32-S3 depuis le navigateur.">
+<script type="module" src="https://unpkg.com/esp-web-tools@9.4.3/dist/web/install-button.js?module"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --abyss:   #0D2B3E;   /* page background: deep reef water */
+    --lagoon:  #123C52;   /* raised surfaces */
+    --reef:    #1C5068;   /* borders, dividers */
+    --foam:    #E9F4F2;   /* main text */
+    --mist:    #A3C4C7;   /* secondary text */
+    --actinic: #8E7DFF;   /* primary actions: the UV channel */
+    --actinic-hi: #A99CFF;
+    /* The six K7 Pro channels, used only for the "+" mark and the spectrum strip */
+    --ch-uv: #7A5CFF; --ch-rb: #3D5BFF; --ch-cyan: #22C8E5;
+    --ch-green: #4BD18A; --ch-white: #F2F2EA; --ch-red: #FF5A5A;
+    --spectrum: linear-gradient(90deg, var(--ch-uv), var(--ch-rb), var(--ch-cyan), var(--ch-green), var(--ch-white), var(--ch-red));
+    --display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+    --body: "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
+    --measure: 66ch;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--abyss); color: var(--foam);
+    font: 400 1.0625rem/1.6 var(--body);
+  }
+  a { color: var(--foam); text-decoration-color: var(--actinic); text-underline-offset: 3px; text-decoration-thickness: 2px; }
+  a:hover { color: var(--actinic-hi); }
+  :focus-visible { outline: 3px solid var(--actinic-hi); outline-offset: 3px; border-radius: 4px; }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 0 1.5rem; }
+  h1, h2, h3 { font-family: var(--display); line-height: 1.1; margin: 0; }
+  h2 { font-size: clamp(1.6rem, 3.4vw, 2.1rem); font-weight: 700; margin-bottom: 1rem; }
+  h3 { font-size: 1.25rem; font-weight: 700; }
+  p { margin: 0 0 1rem; max-width: var(--measure); }
+  .muted { color: var(--mist); }
+
+  /* Language: both versions live in the markup, the inactive one is hidden */
+  html[lang="fr"] body [lang="en"], html[lang="en"] body [lang="fr"] { display: none !important; }
+
+  /* Header */
+  header { border-bottom: 1px solid var(--reef); }
+  header .wrap { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding-top: 1rem; padding-bottom: 1rem; flex-wrap: wrap; }
+  .brand { font-family: var(--display); font-weight: 800; font-size: 1.15rem; text-decoration: none; display: inline-flex; align-items: baseline; gap: .2rem; }
+  .brand .plus { font-size: 1.5rem; line-height: 1; background: var(--spectrum); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  nav { display: flex; align-items: center; gap: 1.25rem; flex-wrap: wrap; font-size: .95rem; }
+  nav a { text-decoration: none; color: var(--mist); }
+  nav a:hover { color: var(--foam); }
+  .lang-switch { display: inline-flex; border: 1px solid var(--reef); border-radius: 999px; overflow: hidden; }
+  .lang-switch button { background: none; border: 0; color: var(--mist); font: 700 .85rem var(--body); padding: .3rem .75rem; cursor: pointer; }
+  .lang-switch button[aria-pressed="true"] { background: var(--reef); color: var(--foam); }
+
+  /* Hero: the "+" is drawn in the six K7 channel colours */
+  .hero { padding: 4.5rem 0 3rem; }
+  .hero h1 { font-size: clamp(2.6rem, 7.5vw, 5.4rem); font-weight: 800; letter-spacing: -0.02em; display: flex; align-items: center; flex-wrap: wrap; gap: 0 .15em; }
+  .hero h1 .plus-mark {
+    font-size: 1.35em; line-height: .8; font-weight: 800;
+    background: var(--spectrum); -webkit-background-clip: text; background-clip: text; color: transparent;
+    animation: glow 1.6s ease-out 1 both;
+  }
+  @keyframes glow { from { opacity: 0; filter: blur(10px); } to { opacity: 1; filter: blur(0); } }
+  .hero .lede { font-size: 1.25rem; margin-top: 1.25rem; }
+  .fork-note { border-left: 3px solid var(--actinic); padding: .25rem 0 .25rem 1rem; color: var(--mist); margin-top: 1.5rem; }
+  .spectrum-strip { height: 6px; background: var(--spectrum); border-radius: 3px; opacity: .85; }
+  .version-line { margin-top: 1.5rem; font-size: .95rem; color: var(--mist); }
+  .version-line strong { color: var(--foam); font-weight: 700; }
+
+  section { padding: 3.5rem 0; }
+  section + section { border-top: 1px solid var(--reef); }
+
+  /* What Plus adds */
+  .adds { display: grid; grid-template-columns: 1.1fr .9fr; gap: 2.5rem; align-items: start; }
+  .feature { background: var(--lagoon); border-radius: 14px; padding: 1.5rem 1.6rem; }
+  .feature h3 { margin-bottom: .5rem; }
+  .feature p:last-child { margin-bottom: 0; }
+  table.pins { border-collapse: collapse; width: 100%; margin: .75rem 0 1rem; font-size: .95rem; }
+  table.pins th, table.pins td { text-align: left; padding: .45rem .6rem; border-bottom: 1px solid var(--reef); }
+  table.pins th { color: var(--mist); font-weight: 400; }
+  .inherited ul { margin: .5rem 0 0; padding-left: 1.1rem; color: var(--mist); }
+  .inherited li { margin-bottom: .25rem; }
+
+  /* Boards */
+  .boards { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-top: 1.5rem; }
+  .board { border: 1px solid var(--reef); border-radius: 18px; padding: 1.5rem; display: flex; flex-direction: column; gap: 1rem; }
+  .board img { width: 100%; max-width: 220px; height: 130px; object-fit: contain; background: var(--foam); border-radius: 10px; padding: .5rem; }
+  .board p { margin: 0; color: var(--mist); }
+  .board .spec { color: var(--foam); font-weight: 700; }
+  .install-btn {
+    width: 100%; border: 0; border-radius: 12px; cursor: pointer;
+    background: var(--actinic); color: #120B33; font: 700 1.1rem var(--body); padding: 1rem 1.25rem;
+    transition: background .15s ease;
+  }
+  .install-btn:hover { background: var(--actinic-hi); }
+  .slot-msg { font-size: .95rem; color: #FFC1A8; }
+  .browser-note { margin-top: 1.25rem; font-size: .95rem; color: var(--mist); }
+
+  /* Steps after flashing (a real sequence) */
+  ol.steps { list-style: none; counter-reset: step; margin: 1.5rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.5rem; }
+  ol.steps li { counter-increment: step; }
+  ol.steps li::before {
+    content: counter(step); display: grid; place-items: center; width: 2.4rem; height: 2.4rem; border-radius: 50%;
+    border: 2px solid var(--actinic); font: 800 1.1rem var(--display); margin-bottom: .75rem;
+  }
+  ol.steps h3 { font-size: 1.05rem; margin-bottom: .35rem; }
+  ol.steps p { font-size: .95rem; color: var(--mist); margin: 0; }
+  code { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-size: .92em; background: var(--lagoon); padding: .1em .35em; border-radius: 5px; }
+
+  /* Troubleshooting */
+  details { border-bottom: 1px solid var(--reef); padding: .9rem 0; max-width: 760px; }
+  summary { cursor: pointer; font: 700 1.1rem var(--display); list-style: none; display: flex; justify-content: space-between; gap: 1rem; }
+  summary::-webkit-details-marker { display: none; }
+  summary::after { content: "+"; color: var(--actinic-hi); font-size: 1.4rem; line-height: 1; transition: transform .2s ease; }
+  details[open] summary::after { transform: rotate(45deg); }
+  details ul { margin: .75rem 0 0; padding-left: 1.1rem; color: var(--mist); }
+  details li { margin-bottom: .3rem; }
+
+  footer { border-top: 1px solid var(--reef); padding: 2.5rem 0 3rem; font-size: .95rem; color: var(--mist); }
+  footer p { max-width: 75ch; }
+  footer .small { font-size: .82rem; }
+
+  @media (max-width: 820px) {
+    .adds, .boards { grid-template-columns: 1fr; }
+    ol.steps { grid-template-columns: 1fr 1fr; }
+    .hero { padding-top: 3rem; }
+  }
+  @media (max-width: 480px) {
+    ol.steps { grid-template-columns: 1fr; }
+    nav { gap: .9rem; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .hero h1 .plus-mark { animation: none; }
+    summary::after, .install-btn { transition: none; }
+  }
+</style>
 </head>
-<body class="bg-gray-50 min-h-screen">
+<body>
 
-    <header class="bg-white shadow-sm">
-        <div class="max-w-6xl mx-auto px-4 py-6">
-            <div class="flex items-center justify-between">
-                <a href="https://github.com/bitbarista/k7-led-controller" class="flex items-center space-x-4 hover:opacity-80 transition-opacity">
-                    <span class="text-4xl">🪸</span>
-                    <div>
-                        <h1 class="text-2xl font-bold text-gray-900">K7 LED Controller</h1>
-                        <p class="text-sm text-gray-600">ESP32-S3 firmware for Noo-Psyche K7 aquarium lights</p>
-                    </div>
-                </a>
-                <div class="flex items-center space-x-4">
-                    <a href="guide.html" class="text-sm text-blue-600 hover:underline">Setup guide</a>
-                    <a href="https://ko-fi.com/bitbarista" class="kofi-button text-sm">Ko-fi</a>
-                    <a href="https://github.com/bitbarista/k7-led-controller" class="text-gray-600 hover:text-gray-900 transition-colors">
-                        <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
-                            <path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/>
-                        </svg>
-                    </a>
-                </div>
-            </div>
+<header>
+  <div class="wrap">
+    <a class="brand" href="flash.html">K7 Controller <span class="plus" aria-hidden="true">+</span><span class="visually-hidden" style="position:absolute;left:-9999px">Plus</span></a>
+    <nav aria-label="Navigation">
+      <a href="guide.html"><span lang="fr">Guide d'installation</span><span lang="en">Setup guide</span></a>
+      <a href="https://github.com/MaxVlhll/k7-led-controller-plus"><span lang="fr">Code du fork</span><span lang="en">Fork source</span></a>
+      <a href="https://github.com/bitbarista/k7-led-controller"><span lang="fr">Projet d'origine</span><span lang="en">Original project</span></a>
+      <div class="lang-switch" role="group" aria-label="Langue / Language">
+        <button type="button" data-set-lang="fr" aria-pressed="true">FR</button>
+        <button type="button" data-set-lang="en" aria-pressed="false">EN</button>
+      </div>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="wrap">
+
+    <div class="hero">
+      <h1>K7 Controller <span class="plus-mark" aria-hidden="true">+</span><span style="position:absolute;left:-9999px">Plus</span></h1>
+      <p class="lede">
+        <span lang="fr">Une version enrichie du K7 LED Controller pour piloter les rampes Noopsyche K7 depuis un ESP32-S3. Mêmes fonctions que l'original, avec des ajouts en plus.</span>
+        <span lang="en">An extended build of K7 LED Controller for running Noopsyche K7 lights from an ESP32-S3. Everything the original does, plus a few additions.</span>
+      </p>
+      <p class="fork-note">
+        <span lang="fr">Ceci est un fork non officiel du projet de <a href="https://github.com/bitbarista/k7-led-controller">bitbarista</a>. Les ajouts Plus ne sont pas maintenus par l'auteur d'origine : pour un souci lié à ces ajouts, ouvrez une issue sur <a href="https://github.com/MaxVlhll/k7-led-controller-plus/issues">le dépôt du fork</a>.</span>
+        <span lang="en">This is an unofficial fork of <a href="https://github.com/bitbarista/k7-led-controller">bitbarista's project</a>. The Plus additions are not maintained by the original author: report problems with them on <a href="https://github.com/MaxVlhll/k7-led-controller-plus/issues">the fork's repository</a>.</span>
+      </p>
+      <p class="version-line">
+        <span lang="fr">Firmware disponible : <strong class="js-version">…</strong></span>
+        <span lang="en">Available firmware: <strong class="js-version">…</strong></span>
+      </p>
+    </div>
+    <div class="spectrum-strip" role="presentation"></div>
+  </div>
+
+  <section>
+    <div class="wrap">
+      <h2><span lang="fr">Ce que Plus ajoute</span><span lang="en">What Plus adds</span></h2>
+      <div class="adds">
+        <div class="feature">
+          <h3><span lang="fr">Horloge DS3231 en option</span><span lang="en">Optional DS3231 clock</span></h3>
+          <p>
+            <span lang="fr">Le réseau de la rampe n'a pas internet : sans horloge, le contrôleur ne connaît plus l'heure après une coupure de courant tant que personne n'ouvre l'interface. Avec un module DS3231, il la retrouve tout seul au démarrage et vos profils reprennent immédiatement.</span>
+            <span lang="en">The lamp network has no internet, so after a power cut the controller loses the time until someone opens the web page. With a DS3231 module it restores the time on its own at boot and your schedules resume straight away.</span>
+          </p>
+          <table class="pins">
+            <thead><tr><th><span lang="fr">Carte</span><span lang="en">Board</span></th><th>SDA</th><th>SCL</th></tr></thead>
+            <tbody>
+              <tr><td>XIAO ESP32-S3</td><td>D4 (GPIO5)</td><td>D5 (GPIO6)</td></tr>
+              <tr><td>ESP32-S3 SuperMini</td><td>GPIO8</td><td>GPIO9</td></tr>
+            </tbody>
+          </table>
+          <p class="muted">
+            <span lang="fr">Alimentez le module en 3,3 V. Sur les modules DS3231 + AT24C32 (ZS-042) avec une pile CR2032, retirez la résistance de 200 Ω près du support de pile. L'interface affiche « RTC » à côté du numéro de version quand l'horloge est en place.</span>
+            <span lang="en">Power the module from 3.3 V. On DS3231 + AT24C32 (ZS-042) boards fitted with a CR2032 cell, remove the 200 Ω resistor next to the battery holder. The web page shows "RTC" next to the version number once the clock is set.</span>
+          </p>
         </div>
-    </header>
-
-    <main class="max-w-6xl mx-auto px-4 py-12">
-
-        <div class="text-center mb-16">
-            <h2 class="text-4xl font-bold text-gray-900 mb-4">Flash Firmware</h2>
-            <p class="text-xl text-gray-600 max-w-3xl mx-auto">
-                Install the latest firmware directly from your browser. No software installation required!
-                Just connect your ESP32-S3 board and click install.
-            </p>
-            <div class="mt-6">
-                <a href="https://ko-fi.com/bitbarista" class="kofi-button">Support this project on Ko-fi</a>
-            </div>
+        <div class="inherited">
+          <h3><span lang="fr">Tout le reste vient de l'original</span><span lang="en">Everything else comes from the original</span></h3>
+          <p class="muted" style="margin-top:.5rem">
+            <span lang="fr">Plus suit le projet de bitbarista et en garde toutes les fonctions :</span>
+            <span lang="en">Plus tracks bitbarista's project and keeps all of its features:</span>
+          </p>
+          <ul>
+            <li><span lang="fr">Éditeur de profils sur 24 h et profils prédéfinis</span><span lang="en">24-hour schedule editor and built-in presets</span></li>
+            <li><span lang="fr">Acclimatation, Smooth Ramp, sieste, saisons</span><span lang="en">Acclimation, Smooth Ramp, siesta, seasonal shift</span></li>
+            <li><span lang="fr">Cycle lunaire, modes nourrissage et maintenance</span><span lang="en">Lunar cycle, feed and maintenance modes</span></li>
+            <li><span lang="fr">Import et export de profils, sauvegardes</span><span lang="en">Preset import and export, backups</span></li>
+          </ul>
         </div>
+      </div>
+    </div>
+  </section>
 
-        <div class="bg-white rounded-xl shadow-lg p-6 mb-12 border border-gray-200">
-            <div class="text-center">
-                <h3 class="text-lg font-semibold text-gray-900 mb-2">Latest Version</h3>
-                <div id="version-info" class="text-2xl font-bold text-blue-600 mb-2">Loading…</div>
-                <div id="release-date" class="text-sm text-gray-600">Checking for updates…</div>
-            </div>
-        </div>
+  <section id="flash">
+    <div class="wrap">
+      <h2><span lang="fr">Flasher votre carte</span><span lang="en">Flash your board</span></h2>
+      <p class="muted">
+        <span lang="fr">Branchez l'ESP32-S3 en USB, choisissez votre carte et suivez les instructions. Rien à installer sur l'ordinateur.</span>
+        <span lang="en">Plug the ESP32-S3 in over USB, pick your board and follow the prompts. Nothing to install on your computer.</span>
+      </p>
 
-        <div class="grid md:grid-cols-2 gap-8 mb-16">
-
-            <!-- SuperMini -->
-            <div class="board-card bg-white rounded-xl shadow-lg p-8 text-center">
-                <div class="mb-6">
-                    <img src="./assets/supermini-board.jpg" alt="ESP32-S3 SuperMini board" class="w-48 h-32 rounded-lg mx-auto mb-4 object-contain">
-                    <h3 class="text-2xl font-bold text-gray-900 mb-2">ESP32-S3 SuperMini</h3>
-                    <p class="text-gray-600 mb-6">
-                        Compact and inexpensive with 4 MB flash. The most popular choice for a DIY build.
-                    </p>
-                </div>
-                <esp-web-install-button id="superminiInstaller" manifest="https://bitbarista.github.io/k7-led-controller/releases/latest/manifest-supermini.json?v=v2.10.1">
-                    <button slot="activate" class="flash-button text-white font-bold py-4 px-8 rounded-lg text-lg w-full">
-                        📥 Install Firmware
-                    </button>
-                    <span slot="unsupported" class="text-red-600 text-sm">
-                        ❌ Your browser doesn't support Web Serial. Try Chrome, Edge, or Opera.
-                    </span>
-                    <span slot="not-allowed" class="text-yellow-600 text-sm">
-                        ⚠️ Please serve this page over HTTPS to use Web Serial.
-                    </span>
-                </esp-web-install-button>
-            </div>
-
-            <!-- XIAO -->
-            <div class="board-card bg-white rounded-xl shadow-lg p-8 text-center">
-                <div class="mb-6">
-                    <img src="./assets/xiao-board.jpg" alt="Seeed XIAO ESP32-S3 board" class="w-48 h-32 rounded-lg mx-auto mb-4 object-contain">
-                    <h3 class="text-2xl font-bold text-gray-900 mb-2">Seeed XIAO ESP32-S3</h3>
-                    <p class="text-gray-600 mb-6">
-                        8 MB flash and 8 MB PSRAM. Great if you want extra headroom for future features.
-                    </p>
-                </div>
-                <esp-web-install-button id="xiaoInstaller" manifest="https://bitbarista.github.io/k7-led-controller/releases/latest/manifest-xiao.json?v=v2.10.1">
-                    <button slot="activate" class="flash-button text-white font-bold py-4 px-8 rounded-lg text-lg w-full">
-                        📥 Install Firmware
-                    </button>
-                    <span slot="unsupported" class="text-red-600 text-sm">
-                        ❌ Your browser doesn't support Web Serial. Try Chrome, Edge, or Opera.
-                    </span>
-                    <span slot="not-allowed" class="text-yellow-600 text-sm">
-                        ⚠️ Please serve this page over HTTPS to use Web Serial.
-                    </span>
-                </esp-web-install-button>
-            </div>
-
-        </div>
-
-        <div class="bg-gradient-to-r from-blue-50 to-cyan-50 rounded-xl p-8 mb-12">
-            <h3 class="text-2xl font-bold text-gray-900 mb-6 text-center">After Flashing</h3>
-                <div class="grid md:grid-cols-4 gap-6">
-                <div class="text-center">
-                    <div class="w-12 h-12 bg-blue-700 text-white rounded-full flex items-center justify-center text-xl font-bold mx-auto mb-4">1</div>
-                    <h4 class="font-semibold mb-2">Connect to K7-Setup</h4>
-                    <p class="text-sm text-gray-600">Join the open <strong>K7-Setup</strong> WiFi network on your phone or laptop</p>
-                </div>
-                <div class="text-center">
-                    <div class="w-12 h-12 bg-blue-700 text-white rounded-full flex items-center justify-center text-xl font-bold mx-auto mb-4">2</div>
-                    <h4 class="font-semibold mb-2">Open the Portal</h4>
-                    <p class="text-sm text-gray-600">Browse to <strong>http://192.168.5.1</strong> — the device scans for your lamp automatically</p>
-                </div>
-                <div class="text-center">
-                    <div class="w-12 h-12 bg-blue-700 text-white rounded-full flex items-center justify-center text-xl font-bold mx-auto mb-4">3</div>
-                    <h4 class="font-semibold mb-2">Select Your Lamp</h4>
-                    <p class="text-sm text-gray-600">Pick your lamp from the list and tap <strong>Connect &amp; Save</strong></p>
-                </div>
-                <div class="text-center">
-                    <div class="w-12 h-12 bg-blue-700 text-white rounded-full flex items-center justify-center text-xl font-bold mx-auto mb-4">4</div>
-                    <h4 class="font-semibold mb-2">Start Controlling</h4>
-                    <p class="text-sm text-gray-600">Join your <strong>lamp's WiFi</strong> (K7-XXXXXX) and browse to <strong>http://k7controller.local</strong></p>
-                </div>
-            </div>
-            <div class="mt-6 text-sm text-gray-600 text-center">
-                Updating an existing controller preserves your saved schedule and profiles. If a firmware release changes a built-in preset, reselect that preset and push it once to load the updated schedule shape.
-            </div>
+      <div class="boards">
+        <div class="board">
+          <img src="./assets/xiao-board.jpg" alt="Seeed XIAO ESP32-S3">
+          <h3>Seeed XIAO ESP32-S3</h3>
+          <p><span class="spec" lang="fr">8 Mo de flash, 8 Mo de PSRAM.</span><span class="spec" lang="en">8 MB flash, 8 MB PSRAM.</span> <span lang="fr">Petite, avec une antenne externe : idéale près d'une rampe.</span><span lang="en">Small, with an external antenna: a good fit next to a light.</span></p>
+          <esp-web-install-button id="xiaoInstaller" manifest="releases/latest/manifest-xiao.json?v=dev">
+            <button slot="activate" class="install-btn"><span lang="fr">Installer sur le XIAO</span><span lang="en">Install on XIAO</span></button>
+            <span slot="unsupported" class="slot-msg"><span lang="fr">Ce navigateur ne peut pas flasher. Ouvrez cette page dans Chrome ou Edge sur un ordinateur.</span><span lang="en">This browser can't flash boards. Open this page in Chrome or Edge on a computer.</span></span>
+            <span slot="not-allowed" class="slot-msg"><span lang="fr">Le flash n'est possible que sur une page en HTTPS.</span><span lang="en">Flashing only works on an HTTPS page.</span></span>
+          </esp-web-install-button>
         </div>
 
-        <div class="grid md:grid-cols-3 gap-8 mb-16">
-            <div class="text-center p-6">
-                <div class="feature-icon text-4xl mb-4">🚀</div>
-                <h4 class="text-xl font-semibold mb-2">No Software Required</h4>
-                <p class="text-gray-600">Flash directly from your browser. No need to install PlatformIO or other tools.</p>
-            </div>
-            <div class="text-center p-6">
-                <div class="feature-icon text-4xl mb-4">🔄</div>
-                <h4 class="text-xl font-semibold mb-2">Always Latest</h4>
-                <p class="text-gray-600">Automatically gets the latest stable firmware with all recent improvements.</p>
-            </div>
-            <div class="text-center p-6">
-                <div class="feature-icon text-4xl mb-4">🛡️</div>
-                <h4 class="text-xl font-semibold mb-2">Safe &amp; Reliable</h4>
-                <p class="text-gray-600">Tested builds with complete firmware including web interface and bootloader.</p>
-            </div>
+        <div class="board">
+          <img src="./assets/supermini-board.jpg" alt="ESP32-S3 SuperMini">
+          <h3>ESP32-S3 SuperMini</h3>
+          <p><span class="spec" lang="fr">4 Mo de flash.</span><span class="spec" lang="en">4 MB flash.</span> <span lang="fr">Compacte et peu chère, le choix le plus courant.</span><span lang="en">Compact and inexpensive, the most common choice.</span></p>
+          <esp-web-install-button id="superminiInstaller" manifest="releases/latest/manifest-supermini.json?v=dev">
+            <button slot="activate" class="install-btn"><span lang="fr">Installer sur la SuperMini</span><span lang="en">Install on SuperMini</span></button>
+            <span slot="unsupported" class="slot-msg"><span lang="fr">Ce navigateur ne peut pas flasher. Ouvrez cette page dans Chrome ou Edge sur un ordinateur.</span><span lang="en">This browser can't flash boards. Open this page in Chrome or Edge on a computer.</span></span>
+            <span slot="not-allowed" class="slot-msg"><span lang="fr">Le flash n'est possible que sur une page en HTTPS.</span><span lang="en">Flashing only works on an HTTPS page.</span></span>
+          </esp-web-install-button>
         </div>
+      </div>
 
-        <div class="bg-white rounded-xl shadow-lg p-8">
-            <h3 class="text-2xl font-bold text-gray-900 mb-6">Troubleshooting</h3>
-            <div class="space-y-6">
-                <div>
-                    <h4 class="font-semibold text-lg mb-2">Browser Not Supported</h4>
-                    <p class="text-gray-600 mb-2">Web Serial requires a compatible browser:</p>
-                    <ul class="list-disc list-inside text-gray-600 space-y-1">
-                        <li><strong>Supported:</strong> Chrome, Edge, Opera</li>
-                        <li><strong>Not Supported:</strong> Firefox, Safari</li>
-                    </ul>
-                </div>
-                <div>
-                    <h4 class="font-semibold text-lg mb-2">Device Not Detected</h4>
-                    <ul class="list-disc list-inside text-gray-600 space-y-1">
-                        <li>Try a different USB cable — some cables are charge-only</li>
-                        <li>Make sure no other app has the serial port open</li>
-                        <li>Try a different USB port</li>
-                    </ul>
-                </div>
-                <div>
-                    <h4 class="font-semibold text-lg mb-2">Flashing Failed</h4>
-                    <ul class="list-disc list-inside text-gray-600 space-y-1">
-                        <li>Hold the <strong>BOOT</strong> button while pressing <strong>RST</strong>, then click Install again</li>
-                        <li>Or hold BOOT while plugging in the USB cable</li>
-                    </ul>
-                </div>
-                <div>
-                    <h4 class="font-semibold text-lg mb-2">Lamp Not Found During Setup</h4>
-                    <ul class="list-disc list-inside text-gray-600 space-y-1">
-                        <li>Make sure your K7 lamp is powered on</li>
-                        <li>Tap <em>Scan again</em>, or enter the lamp SSID manually</li>
-                    </ul>
-                </div>
-            </div>
-            <div class="mt-8 p-6 bg-blue-50 rounded-lg">
-                <p class="text-gray-700">
-                    <strong>Need more help?</strong> See the full
-                    <a href="guide.html" class="text-blue-600 hover:underline">Setup Guide</a>
-                    or the
-                    <a href="https://github.com/bitbarista/k7-led-controller" class="text-blue-600 hover:underline">GitHub repository</a>.
-                </p>
-            </div>
-        </div>
+      <p class="browser-note">
+        <span lang="fr">Fonctionne avec Chrome, Edge ou Opera sur ordinateur. Safari, Firefox, iPhone et iPad ne savent pas flasher. Passer d'un contrôleur d'origine à Plus conserve vos profils enregistrés.</span>
+        <span lang="en">Works in Chrome, Edge or Opera on a computer. Safari, Firefox, iPhone and iPad can't flash boards. Moving from the original firmware to Plus keeps your saved schedules.</span>
+      </p>
+    </div>
+  </section>
 
-    </main>
+  <section>
+    <div class="wrap">
+      <h2><span lang="fr">Après le flash</span><span lang="en">After flashing</span></h2>
+      <ol class="steps">
+        <li>
+          <h3><span lang="fr">Rejoindre K7-Setup</span><span lang="en">Join K7-Setup</span></h3>
+          <p><span lang="fr">Connectez votre téléphone au réseau WiFi ouvert <strong>K7-Setup</strong>.</span><span lang="en">Connect your phone to the open <strong>K7-Setup</strong> WiFi network.</span></p>
+        </li>
+        <li>
+          <h3><span lang="fr">Ouvrir le portail</span><span lang="en">Open the portal</span></h3>
+          <p><span lang="fr">Allez sur <code>http://192.168.5.1</code> : le contrôleur cherche les rampes à proximité.</span><span lang="en">Go to <code>http://192.168.5.1</code>: the controller looks for nearby lights.</span></p>
+        </li>
+        <li>
+          <h3><span lang="fr">Choisir la rampe</span><span lang="en">Pick your light</span></h3>
+          <p><span lang="fr">Sélectionnez votre rampe puis <strong>Connect &amp; Save</strong>. Un contrôleur par rampe.</span><span lang="en">Select your light, then <strong>Connect &amp; Save</strong>. One controller per light.</span></p>
+        </li>
+        <li>
+          <h3><span lang="fr">Piloter</span><span lang="en">Take control</span></h3>
+          <p><span lang="fr">Rejoignez le WiFi de la rampe et ouvrez <code>http://192.168.4.200</code>.</span><span lang="en">Join the light's WiFi and open <code>http://192.168.4.200</code>.</span></p>
+        </li>
+      </ol>
+    </div>
+  </section>
 
-    <footer class="bg-white border-t mt-16">
-        <div class="max-w-6xl mx-auto px-4 py-8">
-            <div class="text-center text-gray-600">
-                <p>K7 LED Controller is open source software licensed under <a href="https://github.com/bitbarista/k7-led-controller/blob/master/LICENSE" class="hover:text-gray-900 underline">MIT</a>.</p>
-                <p class="text-xs mt-2 text-gray-400">Board images are used for product identification only. XIAO ESP32-S3 image © <a href="https://www.seeedstudio.com" class="underline">Seeed Studio</a>. ESP32-S3 SuperMini image © <a href="https://artofcircuits.com" class="underline">Art of Circuits</a>.</p>
-                <div class="mt-4 space-x-6">
-                    <a href="https://github.com/bitbarista/k7-led-controller" class="hover:text-gray-900">GitHub</a>
-                    <a href="https://ko-fi.com/bitbarista" class="hover:text-gray-900">Ko-fi</a>
-                    <a href="guide.html" class="hover:text-gray-900">Setup Guide</a>
-                </div>
-            </div>
-        </div>
-    </footer>
+  <section>
+    <div class="wrap">
+      <h2><span lang="fr">En cas de problème</span><span lang="en">Troubleshooting</span></h2>
+      <details>
+        <summary><span lang="fr">La carte n'est pas détectée</span><span lang="en">The board isn't detected</span></summary>
+        <ul>
+          <li><span lang="fr">Essayez un autre câble USB : certains ne font que la charge.</span><span lang="en">Try another USB cable: some only carry power.</span></li>
+          <li><span lang="fr">Fermez les autres logiciels qui utilisent le port série (moniteur PlatformIO, Arduino IDE).</span><span lang="en">Close other apps using the serial port (PlatformIO monitor, Arduino IDE).</span></li>
+          <li><span lang="fr">Changez de port USB.</span><span lang="en">Try another USB port.</span></li>
+        </ul>
+      </details>
+      <details>
+        <summary><span lang="fr">Le flash échoue</span><span lang="en">Flashing fails</span></summary>
+        <ul>
+          <li><span lang="fr">Maintenez <strong>BOOT</strong>, appuyez sur <strong>RST</strong>, relâchez, puis relancez l'installation.</span><span lang="en">Hold <strong>BOOT</strong>, press <strong>RST</strong>, release, then start the install again.</span></li>
+          <li><span lang="fr">Ou maintenez BOOT en branchant le câble USB.</span><span lang="en">Or hold BOOT while plugging in the USB cable.</span></li>
+        </ul>
+      </details>
+      <details>
+        <summary><span lang="fr">L'interface affiche « RTC not set »</span><span lang="en">The page shows "RTC not set"</span></summary>
+        <ul>
+          <li><span lang="fr">Le module est détecté mais n'a pas encore l'heure : rafraîchissez la page, l'heure du téléphone lui est envoyée à chaque ouverture.</span><span lang="en">The module is detected but not set yet: refresh the page, your phone's time is sent every time it opens.</span></li>
+          <li><span lang="fr">Si ça revient après chaque coupure, la pile du module est vide ou absente.</span><span lang="en">If it comes back after every power cut, the module's battery is flat or missing.</span></li>
+          <li><span lang="fr">Rien après le numéro de version : aucun module détecté, vérifiez SDA, SCL et l'alimentation.</span><span lang="en">Nothing after the version number: no module found, check SDA, SCL and power.</span></li>
+        </ul>
+      </details>
+      <details>
+        <summary><span lang="fr">La rampe n'apparaît pas pendant la configuration</span><span lang="en">The light doesn't show up during setup</span></summary>
+        <ul>
+          <li><span lang="fr">Vérifiez que la rampe est allumée.</span><span lang="en">Make sure the light is switched on.</span></li>
+          <li><span lang="fr">Relancez la recherche ou saisissez le nom du réseau de la rampe à la main.</span><span lang="en">Scan again, or type the light's network name by hand.</span></li>
+        </ul>
+      </details>
+      <p class="muted" style="margin-top:1.5rem">
+        <span lang="fr">Pour tout le reste, le <a href="guide.html">guide d'installation</a> du projet d'origine s'applique aussi à Plus.</span>
+        <span lang="en">For everything else, the original project's <a href="guide.html">setup guide</a> applies to Plus too.</span>
+      </p>
+    </div>
+  </section>
+</main>
 
-    <script>
-        function updateVersionInfo() {
-            const manifestUrl = document.getElementById('superminiInstaller')?.getAttribute('manifest') || '';
-            const version = new URL(manifestUrl, window.location.href).searchParams.get('v');
-            document.getElementById('version-info').textContent = version || 'Latest';
-            document.getElementById('release-date').textContent = 'Installer ready';
-        }
-        updateVersionInfo();
-    </script>
+<footer>
+  <div class="wrap">
+    <p>
+      <span lang="fr">K7 Controller Plus est un fork de <a href="https://github.com/bitbarista/k7-led-controller">K7 LED Controller</a>, créé par bitbarista et publié sous <a href="https://github.com/MaxVlhll/k7-led-controller-plus/blob/master/LICENSE">licence MIT</a>. Si le projet vous est utile, vous pouvez soutenir l'auteur d'origine sur <a href="https://ko-fi.com/bitbarista">Ko-fi</a>.</span>
+      <span lang="en">K7 Controller Plus is a fork of <a href="https://github.com/bitbarista/k7-led-controller">K7 LED Controller</a>, created by bitbarista and released under the <a href="https://github.com/MaxVlhll/k7-led-controller-plus/blob/master/LICENSE">MIT licence</a>. If it's useful to you, you can support the original author on <a href="https://ko-fi.com/bitbarista">Ko-fi</a>.</span>
+    </p>
+    <p class="small">
+      <span lang="fr">Noopsyche et K7 sont des marques de leurs propriétaires ; ce projet n'y est pas affilié. Photos des cartes utilisées pour identification : XIAO ESP32-S3 © <a href="https://www.seeedstudio.com">Seeed Studio</a>, ESP32-S3 SuperMini © <a href="https://artofcircuits.com">Art of Circuits</a>.</span>
+      <span lang="en">Noopsyche and K7 are trademarks of their owners; this project is not affiliated with them. Board photos are used for identification: XIAO ESP32-S3 © <a href="https://www.seeedstudio.com">Seeed Studio</a>, ESP32-S3 SuperMini © <a href="https://artofcircuits.com">Art of Circuits</a>.</span>
+    </p>
+  </div>
+</footer>
 
+<script>
+  // Version comes from the manifest URL, which the build stamps with ?v=
+  (function () {
+    const m = document.getElementById('xiaoInstaller')?.getAttribute('manifest') || '';
+    const v = new URL(m, window.location.href).searchParams.get('v');
+    const label = v && v !== 'dev' ? v : '—';
+    document.querySelectorAll('.js-version').forEach(el => { el.textContent = label; });
+  })();
+
+  // Language: saved choice, else the browser's language
+  (function () {
+    function setLang(lang) {
+      document.documentElement.lang = lang;
+      document.querySelectorAll('[data-set-lang]').forEach(b =>
+        b.setAttribute('aria-pressed', String(b.dataset.setLang === lang)));
+      try { localStorage.setItem('k7plus-lang', lang); } catch (_) {}
+    }
+    let saved = null;
+    try { saved = localStorage.getItem('k7plus-lang'); } catch (_) {}
+    const nav = (navigator.language || 'en').toLowerCase();
+    setLang(saved === 'fr' || saved === 'en' ? saved : (nav.startsWith('fr') ? 'fr' : 'en'));
+    document.querySelectorAll('[data-set-lang]').forEach(b =>
+      b.addEventListener('click', () => setLang(b.dataset.setLang)));
+  })();
+</script>
 </body>
 </html>

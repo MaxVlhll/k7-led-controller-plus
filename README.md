@@ -1,4 +1,14 @@
-# K7 LED Controller
+# K7 Controller Plus
+
+> **This is a fork.** K7 Controller Plus is an extended build of [bitbarista/k7-led-controller](https://github.com/bitbarista/k7-led-controller). It keeps every feature of the original and adds:
+>
+> - **Optional DS3231 real-time clock**: the controller restores the time on its own after a power cut (see [Optional: DS3231 real-time clock](#optional-ds3231-real-time-clock)).
+>
+> Flash it from your browser: **[maxvlhll.github.io/k7-led-controller-plus](https://maxvlhll.github.io/k7-led-controller-plus/flash.html)**. Report issues with the Plus additions [here](https://github.com/MaxVlhll/k7-led-controller-plus/issues), not on the original project.
+>
+> The rest of this README is the original project's documentation.
+
+---
 
 An unofficial web-based controller for **Noo-Psyche K7 Mini** and **K7 Pro** LED aquarium lamps.
 

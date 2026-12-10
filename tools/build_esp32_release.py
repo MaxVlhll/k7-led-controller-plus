@@ -179,7 +179,7 @@ def generate_manifest(variant: str, version: str, component_bins: dict[str, Path
     spec = VARIANTS[variant]
     display_names = {"supermini": "SuperMini", "xiao": "XIAO"}
     return {
-        "name": f"K7 LED Controller ({display_names[variant]})",
+        "name": f"K7 Controller Plus ({display_names[variant]})",
         "version": version,
         "new_install_prompt_erase": True,
         "funding_url": "https://ko-fi.com/bitbarista",
@@ -217,7 +217,8 @@ def deploy_to_website(version: str, all_files: list[Path]) -> None:
     # Update the ?v= cache-buster in flash.html
     html = FLASH_HTML.read_text(encoding="utf-8")
     for variant in VARIANTS:
-        pattern = rf'(manifest="https://[^"]*manifest-{variant}\.json)(\?[^"]*)?"'
+        # Accepts absolute or relative manifest URLs (the Plus flash page uses relative ones)
+        pattern = rf'(manifest="[^"]*manifest-{variant}\.json)(\?[^"]*)?"'
         replacement = rf'\1?v=v{version}"'
         html = re.sub(pattern, replacement, html)
     FLASH_HTML.write_text(html, encoding="utf-8")

@@ -1,10 +1,17 @@
 name: Deploy GitHub Pages
 
+# K7 Controller Plus: builds the firmware from this fork and publishes it with
+# the website, so the browser flasher always installs the Plus firmware.
+# Binaries are built in CI and never committed.
+
 on:
   push:
     branches: [master]
     paths:
       - 'website/**'
+      - 'arduino/**'
+      - 'shared-ui/**'
+      - 'tools/build_esp32_release.py'
       - '.github/workflows/deploy-pages.yml'
   workflow_dispatch:
 
@@ -17,6 +24,11 @@ concurrency:
   group: pages
   cancel-in-progress: false
 
+env:
+  # Upstream release this fork is based on. The Plus build number is appended.
+  BASE_VERSION: '2.10.1'
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
 jobs:
   deploy:
     environment:
@@ -26,6 +38,35 @@ jobs:
     steps:
     - name: Checkout
       uses: actions/checkout@v4
+
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.13'
+
+    - name: Install tools
+      run: pip install platformio esptool
+
+    - name: Cache PlatformIO
+      uses: actions/cache@v4
+      with:
+        path: ~/.platformio
+        key: pio-${{ hashFiles('arduino/platformio.ini') }}
+        restore-keys: pio-
+
+    - name: Install PlatformIO packages
+      # The release script looks for boot_app0.bin before building
+      run: cd arduino && pio pkg install -e supermini -e xiao
+
+    - name: Remove upstream binaries from the site
+      run: rm -f website/releases/latest/*
+
+    - name: Build Plus firmware and stage it for the flasher
+      run: |
+        VERSION="${BASE_VERSION}-plus.${GITHUB_RUN_NUMBER}"
+        echo "Building $VERSION"
+        python3 tools/build_esp32_release.py --version "$VERSION" --deploy
+        ls -la website/releases/latest
 
     - name: Setup Pages
       uses: actions/configure-pages@v5
