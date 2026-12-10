@@ -14,6 +14,7 @@
 #include "ApiServer.h"
 #include "Storage.h"
 #include "Rtc.h"
+#include "Clouds.h"
 
 static WebServer server(80);
 static constexpr const char* MDNS_HOSTNAME = "k7controller";
@@ -180,6 +181,7 @@ void setup() {
 
     // Load effect configs and seed last schedule from lamp
     loadEffectConfigs();
+    loadCloudsConfig();
     if (WiFi.status() == WL_CONNECTED) {
         K7Lamp lamp(gLampHost);
         if (lamp.connect()) {
@@ -226,6 +228,7 @@ void setup() {
     if (!UserDataFS.exists(STATE_FILE))
         rebuildEffectiveSchedule();
     startEffectSchedulers();
+    startCloudTask();
     startLampWorker();
 }
 

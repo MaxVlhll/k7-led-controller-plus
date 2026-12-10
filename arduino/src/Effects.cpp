@@ -1,4 +1,5 @@
 #include "Effects.h"
+#include "Clouds.h"
 #include "Moon.h"
 #include <LittleFS.h>
 #include <ArduinoJson.h>
@@ -103,6 +104,7 @@ static void restoreScheduledOutputNow() {
         struct tm* t   = localtime(&now);
         interpolateChannels(gLastSchedule, t->tm_hour, t->tm_min, restored);
         applySiestaDimming(restored);
+        applyCloudDimming(restored);
         applyMasterBrightness(restored);
         bool lunarOn = (gLunarActive.load() || (gLunarConfig.enabled && !gLunarStopped.load()))
                        && lunarWindowActiveNow()
@@ -663,6 +665,7 @@ static void lampWorkerTask(void*) {
                 struct tm* t = localtime(&now);
                 interpolateChannels(gLastSchedule, t->tm_hour, t->tm_min, ch);
                 applySiestaDimming(ch);
+                applyCloudDimming(ch);
                 applyMasterBrightness(ch);
                 bool lunarOn = (gLunarActive.load() ||
                                (gLunarConfig.enabled && !gLunarStopped.load()))
@@ -781,6 +784,7 @@ static void scheduleFollowerTask(void*) {
         uint8_t ch[K7_CHANNELS];
         interpolateChannelsAt(now, ch);
         applySiestaDimming(ch);
+        applyCloudDimming(ch);
         applyMasterBrightness(ch);
         bool lunarOn = (gLunarActive.load() || (gLunarConfig.enabled && !gLunarStopped.load()))
                        && lunarWindowActiveNow()
@@ -824,6 +828,7 @@ static void rampTask(void*) {
             uint8_t ch[K7_CHANNELS];
             interpolateChannelsAt(gRampLastTick, ch);
             applySiestaDimming(ch);
+            applyCloudDimming(ch);
             applyMasterBrightness(ch);
             bool lunarOn = (gLunarActive.load() || (gLunarConfig.enabled && !gLunarStopped.load()))
                            && lunarWindowActiveNow()
@@ -882,6 +887,7 @@ static void lunarTask(void*) {
             uint8_t    ch[K7_CHANNELS];
             interpolateChannels(gLastSchedule, t->tm_hour, t->tm_min, ch);
             applySiestaDimming(ch);
+            applyCloudDimming(ch);
             applyMasterBrightness(ch);
             applyLunarOverlay(ch);
             if (!haveLast || memcmp(lastSent, ch, K7_CHANNELS) != 0) {
@@ -931,6 +937,7 @@ void lunarApplyNow() {
     uint8_t    ch[K7_CHANNELS];
     interpolateChannels(gLastSchedule, t->tm_hour, t->tm_min, ch);
     applySiestaDimming(ch);
+    applyCloudDimming(ch);
     applyMasterBrightness(ch);
     applyLunarOverlay(ch);
     sendHandLuminance("lunar", ch);
@@ -946,6 +953,7 @@ void lunarRestoreNow() {
     uint8_t    ch[K7_CHANNELS];
     interpolateChannels(gLastSchedule, t->tm_hour, t->tm_min, ch);
     applySiestaDimming(ch);
+    applyCloudDimming(ch);
     applyMasterBrightness(ch);
     sendHandLuminance("auto", ch);
 }

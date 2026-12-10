@@ -6,6 +6,8 @@
 #include "K7Lamp.h"
 #include "BuildInfo.h"
 #include "Rtc.h"
+#include "Clouds.h"
+#include "PlusApi.h"
 #include <LittleFS.h>
 #include <ArduinoJson.h>
 #include <WebServer.h>
@@ -471,6 +473,8 @@ void setupApiServer(WebServer& server) {
         caps["logs"] = true;
         caps["persistent_controller_clock"] = true;
         caps["hardware_rtc"] = rtcPresent();
+        caps["clouds"] = true;      // K7 Controller Plus
+        caps["plus_dli"] = true;    // K7 Controller Plus: light-dose calibration storage
         sendJson(server, doc);
     });
 
@@ -540,6 +544,10 @@ void setupApiServer(WebServer& server) {
         JsonDocument seasonalDoc;
         buildSeasonalDoc(seasonalDoc);
         backup["seasonal"] = seasonalDoc.as<JsonObject>();
+
+        JsonDocument cloudsDoc;
+        buildCloudsDoc(cloudsDoc);
+        backup["clouds"] = cloudsDoc.as<JsonObject>();
 
         JsonDocument profilesDoc;
         loadProfiles(profilesDoc);
@@ -639,6 +647,11 @@ void setupApiServer(WebServer& server) {
         if (backup["siesta"].is<JsonObjectConst>()) {
             gSiestaConfig = siestaConfigFromDoc(backup["siesta"].as<JsonVariantConst>());
             saveSiestaConfig();
+        }
+
+        if (backup["clouds"].is<JsonObjectConst>()) {
+            applyCloudsDoc(backup["clouds"].as<JsonVariantConst>());
+            saveCloudsConfig();
         }
 
         if (!profilesDoc.isNull()) {
@@ -1127,6 +1140,9 @@ void setupApiServer(WebServer& server) {
     // Must be called before server.begin() so the WebServer collects this
     // header from incoming requests.  Without it, hasHeader("User-Agent")
     // always returns false and every client gets the desktop view.
+    // K7 Controller Plus routes (clouds, light-dose calibration)
+    setupPlusApi(server);
+
     static const char* hdrs[] = { "User-Agent" };
     server.collectHeaders(hdrs, 1);
 }
