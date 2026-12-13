@@ -1,0 +1,16 @@
+[Unit]
+Description=K7 gateway: WiFi link to lamp %i
+After=network.target NetworkManager.service
+Wants=network.target
+
+[Service]
+Type=simple
+EnvironmentFile=/etc/k7-gateway/%i.env
+ExecStartPre=/usr/local/lib/k7-gateway/netns-up.sh %i
+ExecStart=/usr/sbin/ip netns exec k7-%i /usr/sbin/wpa_supplicant -D nl80211 -i ${WIFI_IF} -c /etc/k7-gateway/%i.wpa.conf
+ExecStopPost=/usr/local/lib/k7-gateway/netns-down.sh %i
+Restart=always
+RestartSec=15
+
+[Install]
+WantedBy=multi-user.target

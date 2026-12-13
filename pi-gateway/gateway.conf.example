@@ -1,0 +1,36 @@
+# K7 Controller Plus — passerelle Raspberry Pi
+# Copiez ce fichier dans /etc/k7-gateway/gateway.conf puis adaptez-le.
+# Une section par rampe. Le nom de section (10 caractères max, lettres et
+# chiffres) sert partout : services, ports, page d'état.
+# Pour trouver les adresses MAC de vos dongles : sudo k7-gateway wifi
+
+[gauche]
+# Adresse MAC du dongle WiFi qui se connecte à cette rampe
+mac = 00:00:00:00:00:01
+# Nom du WiFi de la rampe (commence par K7_Pro…)
+ssid = K7_Pro_XXXXXX
+# Mot de passe du WiFi de la rampe, laisser vide si le réseau est ouvert
+psk =
+# Port sur votre réseau maison : http://<ip-du-pi>:8081
+port = 8081
+
+[droite]
+mac = 00:00:00:00:00:02
+ssid = K7_Pro_YYYYYY
+psk =
+port = 8082
+
+[gateway]
+# Pays pour le WiFi (obligatoire sur Raspberry Pi OS)
+country = FR
+# Fuseau horaire envoyé aux contrôleurs, changement d'heure compris
+timezone = Europe/Paris
+# Toutes les combien de minutes l'heure est renvoyée aux contrôleurs
+time_sync_minutes = 60
+# Page de flash d'où viennent les mises à jour
+flash_page = https://maxvlhll.github.io/k7-led-controller-plus
+# true : installe seul les nouvelles versions (vérifié toutes les 6 h)
+# false : signale seulement qu'une mise à jour existe
+auto_update = false
+# Page d'état et API pour Home Assistant : http://<ip-du-pi>:8080
+status_port = 8080

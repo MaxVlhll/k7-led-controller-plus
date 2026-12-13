@@ -1,0 +1,13 @@
+[Unit]
+Description=K7 gateway: time sync, updates and status page
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 /usr/local/lib/k7-gateway/k7_gateway.py run
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

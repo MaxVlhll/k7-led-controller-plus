@@ -1,0 +1,14 @@
+[Unit]
+Description=K7 gateway: relay to the controller of lamp %i (inside its namespace)
+BindsTo=k7-lamp@%i.service
+After=k7-lamp@%i.service
+
+[Service]
+Type=simple
+EnvironmentFile=/etc/k7-gateway/%i.env
+ExecStart=/usr/sbin/ip netns exec k7-%i /usr/bin/socat TCP-LISTEN:80,bind=${VETH_NS},fork,reuseaddr TCP:${CONTROLLER}:80,connect-timeout=5
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

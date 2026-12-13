@@ -1,0 +1,13 @@
+[Unit]
+Description=K7 gateway: controller of lamp %i on the home network
+After=k7-relay@%i.service
+
+[Service]
+Type=simple
+EnvironmentFile=/etc/k7-gateway/%i.env
+ExecStart=/usr/bin/socat TCP-LISTEN:${LAN_PORT},fork,reuseaddr TCP:${VETH_NS}:80,connect-timeout=5
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
