@@ -4,6 +4,7 @@
 Commands:
   wifi     list the WiFi dongles and their MAC addresses (to fill gateway.conf)
   render   write the per-lamp files from /etc/k7-gateway/gateway.conf
+  check    tell whether each lamp's dongle is plugged in
   run      background service: time sync, update checks, status page
   status   print the current state of every controller
   update   install the latest firmware on one lamp now (k7-gateway update gauche)
@@ -134,6 +135,38 @@ def cmd_render():
     if NM_CONF.parent.exists():
         NM_CONF.write_text("[keyfile]\nunmanaged-devices=" + ";".join(f"mac:{l['mac']}" for l in lamps) + "\n")
     print("Wrote: " + ", ".join(f"{l['name']} (port {l['port']})" for l in lamps))
+
+
+def macs_present():
+    """MACs of WiFi interfaces on the Pi and inside the lamp namespaces."""
+    import subprocess
+    found = {}
+    for d in Path("/sys/class/net").iterdir():
+        if (d / "phy80211").exists() or (d / "wireless").exists():
+            found[(d / "address").read_text().strip().lower()] = d.name
+    try:
+        names = subprocess.run(["ip", "netns", "list"], capture_output=True, text=True).stdout.split()
+    except FileNotFoundError:
+        names = []
+    for ns in [n for n in names if n.startswith("k7-")]:
+        out = subprocess.run(["ip", "-n", ns, "-o", "link"], capture_output=True, text=True).stdout
+        for line in out.splitlines():
+            m = re.search(r"^\d+: ([^:@]+).*link/ether ([0-9a-f:]{17})", line)
+            if m:
+                found[m.group(2)] = f"{m.group(1)} (in {ns})"
+    return found
+
+
+def cmd_check():
+    lamps, _ = load_conf()
+    present = macs_present()
+    missing = 0
+    for l in lamps:
+        where = present.get(l["mac"])
+        print(f"{l['name']:10} {l['mac']}  " + (f"found: {where}" if where else "MISSING"))
+        missing += where is None
+    if missing:
+        sys.exit(1)
 
 
 # ── Talking to a controller ──────────────────────────────────────────────────
@@ -442,6 +475,8 @@ if __name__ == "__main__":
         cmd_wifi()
     elif cmd == "render":
         cmd_render()
+    elif cmd == "check":
+        cmd_check()
     elif cmd == "run":
         cmd_run()
     elif cmd == "status":

@@ -11,10 +11,32 @@ Ce que fait la passerelle :
 
 ## Matériel
 
-- Un Raspberry Pi avec port Ethernet. Un Pi 1 B+ suffit : le Pi ne fait que relayer.
-- Un dongle WiFi USB par rampe, reconnu par Linux sans pilote à compiler. Un Pi avec WiFi intégré n'a besoin que d'un dongle.
-- Une alimentation d'au moins 2 A. Sur un Pi 1 B+, ajoutez `max_usb_current=1` dans `/boot/config.txt` (ou `/boot/firmware/config.txt`) pour alimenter deux dongles, ou utilisez un hub USB alimenté.
+- Un Raspberry Pi relié à votre réseau en Ethernet (voir le tableau ci-dessous pour chaque modèle).
+- Un accès WiFi par rampe : le WiFi intégré du Pi s'il en a un, plus des dongles USB reconnus par Linux sans pilote à compiler.
 - Le Pi doit capter le WiFi des deux rampes : placez-le près du bac.
+
+## Selon votre Raspberry Pi
+
+L'installateur reconnaît le modèle, affiche ce qu'il lui faut et applique seul les réglages nécessaires.
+
+| Modèle | Système à installer | WiFi pour 2 rampes | Alimentation | Réglages en plus |
+|---|---|---|---|---|
+| Pi 1 B+, Pi 2 | Pi OS Lite 32 bits | 2 dongles | 2 A minimum | `max_usb_current=1` ajouté par l'installateur, redémarrage nécessaire |
+| Pi 3 B, Pi 3 B+ | Pi OS Lite 64 ou 32 bits | WiFi intégré + 1 dongle | 2,5 A | aucun |
+| Pi 4, Pi 400 | Pi OS Lite 64 bits | WiFi intégré + 1 dongle | 3 A USB-C | aucun |
+| Pi 5 | Pi OS Lite 64 bits | WiFi intégré + 1 dongle | 5 A USB-C (27 W) | avec une alimentation 3 A, ajoutez `usb_max_current_enable=1` dans `config.txt` |
+| Pi Zero 2 W | Pi OS Lite 64 bits | WiFi intégré + 1 dongle | 2,5 A | adaptateur Ethernet USB et hub USB (un seul port OTG) |
+| Pi Zero W | Pi OS Lite 32 bits | WiFi intégré + 1 dongle | 2,5 A | adaptateur Ethernet USB et hub USB |
+
+**Pi avec WiFi intégré** : le WiFi intégré sert une rampe et le dongle l'autre. Dans `gateway.conf`, mettez l'adresse MAC du WiFi intégré (interface `wlan0`, pilote `brcmfmac`) pour une rampe, celle du dongle pour l'autre. Le Pi doit être connecté à votre réseau en Ethernet, pas par son WiFi intégré. L'installateur désactive l'économie d'énergie du WiFi, qui coupe les connexions sur les puces des Raspberry Pi.
+
+**Pi 1 B+ et Pi 2** : après la première installation, redémarrez le Pi (`sudo reboot`) avant de brancher les deux dongles, pour que le réglage USB soit pris en compte. Si un dongle disparaît malgré tout, branchez-les sur un hub USB alimenté.
+
+**Pi Zero** : sans port Ethernet, branchez un adaptateur Ethernet USB sur le port OTG (celui marqué USB, pas PWR) avec un adaptateur micro USB vers USB-A. Le dongle se branche alors sur un petit hub USB, entre l'adaptateur Ethernet et le Pi.
+
+**Pi 3, 4, 5** : prévoir la portée du WiFi intégré, souvent un peu plus faible que celle d'un dongle à antenne. Si une rampe décroche, attribuez-lui le dongle plutôt que le WiFi intégré.
+
+Pour voir ce qui s'applique à votre Pi sans rien installer : `sudo bash lib/pi-model.sh notes`.
 
 ## Pourquoi des espaces réseau séparés
 
@@ -45,6 +67,7 @@ Pour savoir quel dongle est lequel : débranchez-en un, lancez `sudo k7-gateway 
 | `sudo k7-gateway status` | État des contrôleurs et version disponible |
 | `sudo k7-gateway update gauche` | Installe la dernière version sur une rampe |
 | `sudo k7-gateway wifi` | Liste les dongles WiFi et leur adresse MAC |
+| `sudo k7-gateway check` | Vérifie que le dongle de chaque rampe est branché |
 | `journalctl -u 'k7-*' -f` | Journaux en direct |
 | `sudo systemctl restart k7-lamp@gauche` | Reconnecte le WiFi d'une rampe |
 

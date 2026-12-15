@@ -15,11 +15,15 @@ apt-get install -y -qq socat iw wpasupplicant rfkill python3 >/dev/null
 
 echo "==> Files"
 install -d "$LIB" "$ETC"
-install -m 755 "$HERE/lib/netns-up.sh" "$HERE/lib/netns-down.sh" "$LIB/"
+install -m 755 "$HERE/lib/netns-up.sh" "$HERE/lib/netns-down.sh" "$HERE/lib/pi-model.sh" "$LIB/"
 install -m 755 "$HERE/k7_gateway.py" "$LIB/"
 ln -sf "$LIB/k7_gateway.py" /usr/local/bin/k7-gateway
 install -m 644 "$HERE"/systemd/*.service /etc/systemd/system/
 systemctl daemon-reload
+
+echo "==> Raspberry Pi model"
+"$LIB/pi-model.sh" notes
+NEEDS_REBOOT=$("$LIB/pi-model.sh" apply)
 
 if [ ! -f "$ETC/gateway.conf" ]; then
     install -m 600 "$HERE/gateway.conf.example" "$ETC/gateway.conf"
@@ -27,6 +31,9 @@ if [ ! -f "$ETC/gateway.conf" ]; then
     echo "Created $ETC/gateway.conf. WiFi dongles found on this Pi:"
     python3 "$LIB/k7_gateway.py" wifi
     echo
+    if [ "$NEEDS_REBOOT" = reboot ]; then
+        echo "USB power setting changed: reboot the Pi (sudo reboot) before plugging in all dongles."
+    fi
     echo "Next: sudo nano $ETC/gateway.conf (MAC of each dongle, lamp WiFi names),"
     echo "then run sudo ./install.sh again."
     exit 0
@@ -34,6 +41,7 @@ fi
 
 echo "==> Configuration"
 python3 "$LIB/k7_gateway.py" render
+python3 "$LIB/k7_gateway.py" check || echo "Warning: a dongle listed in gateway.conf is missing; that lamp will stay offline until it is plugged in."
 
 COUNTRY=$(python3 -c "import configparser as c;p=c.ConfigParser(inline_comment_prefixes=(';',));p.read('$ETC/gateway.conf');print(p.get('gateway','country',fallback='FR'))")
 TZ_NAME=$(python3 -c "import configparser as c;p=c.ConfigParser(inline_comment_prefixes=(';',));p.read('$ETC/gateway.conf');print(p.get('gateway','timezone',fallback='Europe/Paris'))")
@@ -70,3 +78,6 @@ for name in $LAMPS; do
     echo "  $name: http://$IP:$port"
 done
 echo "Logs: journalctl -u 'k7-*' -f"
+if [ "$NEEDS_REBOOT" = reboot ]; then
+    echo "USB power setting changed: reboot the Pi now (sudo reboot)."
+fi

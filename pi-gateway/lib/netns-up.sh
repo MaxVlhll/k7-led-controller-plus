@@ -48,6 +48,8 @@ rfkill unblock wifi 2>/dev/null || true
 ip -n "$NS" addr flush dev "$WIFI_IF"
 ip -n "$NS" addr add "$WIFI_IP" dev "$WIFI_IF"
 ip -n "$NS" link set "$WIFI_IF" up
+# Built-in Raspberry Pi WiFi (brcmfmac) drops links with power saving on
+ip netns exec "$NS" iw dev "$WIFI_IF" set power_save off 2>/dev/null || true
 
 # 3. veth link between the Pi and the namespace.
 if ! ip link show "$VETH" >/dev/null 2>&1; then
