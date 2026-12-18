@@ -13,6 +13,7 @@ static const char* USER_FILES[] = {
     STATE_FILE,
     CLOUDS_FILE,
     DLI_FILE,
+    PLUS_FILE,
 };
 
 static bool copyFile(fs::FS& from, fs::FS& to, const char* path) {

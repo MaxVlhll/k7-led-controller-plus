@@ -257,6 +257,8 @@ class Gateway:
                      lamp_name=st.get("name"))
             ver = get_json(l["url"] + "/api/version")
             s["rtc"] = ver.get("rtc")
+            if ver.get("controller_name"):
+                s["controller_name"] = ver["controller_name"]
             try:
                 cl = get_json(l["url"] + "/api/clouds/status")
                 s.update(clouds_enabled=cl.get("enabled"), cloud_passing=cl.get("active"))
@@ -429,8 +431,10 @@ class Gateway:
                 else:
                     detail = "injoignable" + (f" ({s['error']})" if s.get("error") else "")
                     dot = "#FF8A7A"
+                label = s.get("controller_name") or l["name"].capitalize()
+                label = label.replace("&", "&amp;").replace("<", "&lt;")
                 rows.append(f'<li><span class="dot" style="background:{dot}"></span>'
-                            f'<a href="{link}">{l["name"].capitalize()}</a><br><small>{detail}</small></li>')
+                            f'<a href="{link}">{label}</a><br><small>{detail}</small></li>')
         return f"""<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="refresh" content="60">
 <title>Passerelle K7</title><style>

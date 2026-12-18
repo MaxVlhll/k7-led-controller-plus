@@ -2,6 +2,7 @@
  *
  *  - Clouds effect card (needs firmware capability "clouds")
  *  - "Update" link next to the version (opens the firmware's /update page)
+ *  - Controller name (page title and header) and lamp refresh setting
  *  - Daily light dose under the schedule chart, with an optional PAR calibration
  *    (stored on the controller when it reports "plus_dli", otherwise in this browser)
  *
@@ -336,6 +337,102 @@
     }
   }
 
+  // ── Controller name and lamp refresh (/api/plus/config) ─────────────────────
+  let plusCfg = null;
+
+  function escapeHtml(t) {
+    return String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  }
+
+  function showName() {
+    const name = (plusCfg?.name || '').trim();
+    document.title = name ? `${name} · K7 Controller` : 'K7 LED Controller';
+    if (isDesktop) {
+      const h1 = document.querySelector('h1');
+      if (!h1) return;
+      let tag = document.getElementById('plusNameTag');
+      if (!tag) { tag = el('<span id="plusNameTag" class="plus-name-tag"></span>'); h1.appendChild(tag); }
+      tag.textContent = name;
+      tag.hidden = !name;
+    } else {
+      const t = document.querySelector('.hdr-title');
+      if (t) t.textContent = name || 'K7 Controller';
+    }
+  }
+
+  function configFormHtml() {
+    return `
+      <label class="plus-field"><span>Controller name</span>
+        <input type="text" id="plusNameInput" maxlength="32" placeholder="e.g. Left, Right" autocomplete="off"></label>
+      <label class="plus-check"><input type="checkbox" id="plusRefreshOn">
+        <span>Re-send the light to the lamp every <input type="number" id="plusRefreshMin" min="1" max="60" step="1"> min</span></label>
+      <div class="plus-hint">Fixes a lamp that stays stuck on an old setting. Sending the same values again changes nothing when the lamp is already right.</div>
+      <div class="plus-cfg-actions"><button type="button" id="plusCfgSave" class="plus-dose-save">Save</button><span id="plusCfgMsg" class="plus-dose-msg" aria-live="polite"></span></div>`;
+  }
+
+  function fillConfigForm() {
+    const n = document.getElementById('plusNameInput');
+    if (!n || !plusCfg) return;
+    if (document.activeElement !== n) n.value = plusCfg.name || '';
+    document.getElementById('plusRefreshOn').checked = !!plusCfg.refresh;
+    document.getElementById('plusRefreshMin').value = plusCfg.refresh_minutes || 5;
+  }
+
+  async function saveConfig() {
+    const msg = document.getElementById('plusCfgMsg');
+    const body = {
+      name: document.getElementById('plusNameInput').value.trim(),
+      refresh: document.getElementById('plusRefreshOn').checked,
+      refresh_minutes: Math.max(1, Math.min(60, parseInt(document.getElementById('plusRefreshMin').value) || 5)),
+    };
+    try {
+      plusCfg = await api('POST', '/api/plus/config', body);
+      showName(); fillConfigForm();
+      msg.textContent = 'Saved.';
+    } catch (e) {
+      msg.textContent = `Not saved: ${e.message}`;
+    }
+  }
+
+  function mountConfig() {
+    if (isDesktop) {
+      // "Name" button next to the version chip opens a small panel
+      const anchor = document.getElementById('plusUpdateLink') || document.getElementById('versionChip');
+      if (!anchor) return;
+      const btn = el(`<button type="button" id="plusCfgBtn" class="plus-update-link" aria-expanded="false" title="Controller name and lamp refresh">Name</button>`);
+      anchor.parentNode.insertBefore(btn, anchor.nextSibling);
+      const panel = el(`<div id="plusCfgPanel" class="plus-cfg-panel" hidden>${configFormHtml()}</div>`);
+      document.body.appendChild(panel);
+      btn.addEventListener('click', () => {
+        panel.hidden = !panel.hidden;
+        btn.setAttribute('aria-expanded', String(!panel.hidden));
+        if (!panel.hidden) {
+          const r = btn.getBoundingClientRect();
+          panel.style.top = `${r.bottom + window.scrollY + 6}px`;
+          panel.style.left = `${Math.max(8, Math.min(r.left + window.scrollX, window.innerWidth - 340))}px`;
+          fillConfigForm();
+          document.getElementById('plusNameInput').focus();
+        }
+      });
+      document.addEventListener('keydown', e => { if (e.key === 'Escape' && !panel.hidden) { panel.hidden = true; btn.setAttribute('aria-expanded', 'false'); btn.focus(); } });
+    } else {
+      const backupRow = document.querySelector('button[onclick="exportBackup()"]')?.closest('.profile-row');
+      if (!backupRow) return;
+      const box = el(`<div class="plus-cfg-mobile">${configFormHtml()}</div>`);
+      const after = document.getElementById('plusUpdateLink')?.closest('.profile-row') || backupRow;
+      after.parentNode.insertBefore(box, after.nextSibling);
+    }
+    document.getElementById('plusCfgSave').addEventListener('click', saveConfig);
+    document.getElementById('plusNameInput').addEventListener('keydown', e => { if (e.key === 'Enter') saveConfig(); });
+    fillConfigForm();
+  }
+
+  async function loadConfig() {
+    try { plusCfg = await api('GET', '/api/plus/config'); } catch (_) { return; }
+    showName();
+    fillConfigForm();
+  }
+
   // ── Styles ─────────────────────────────────────────────────────────────────
   function injectStyles() {
     const css = `
@@ -355,6 +452,16 @@
       .plus-dose-msg:empty { display: none; }
       .plus-select { background: var(--surface2); border: 1px solid var(--border); color: var(--text); border-radius: 4px; padding: 3px 4px; font: inherit; font-size: 0.8rem; max-width: 100%; }
       .plus-hint { font-size: 0.75rem; margin: 4px 0 6px; }
+      .plus-name-tag { margin-left: 10px; padding: 1px 10px; border: 1px solid #8E7DFF; border-radius: 999px; font-size: 0.6em; font-weight: 600; vertical-align: middle; white-space: nowrap; }
+      .plus-cfg-panel { position: absolute; z-index: 1000; width: 330px; max-width: calc(100vw - 16px); background: var(--surface, #1e293b); border: 1px solid var(--border); border-radius: 10px; padding: 12px; box-shadow: 0 8px 24px rgba(0,0,0,.35); font-size: 0.85rem; }
+      .plus-cfg-mobile { padding: 8px 0 4px; font-size: 0.85rem; }
+      .plus-field { display: grid; gap: 4px; margin-bottom: 10px; color: var(--muted); }
+      .plus-field input { background: var(--surface2); border: 1px solid var(--border); color: var(--text); border-radius: 6px; padding: 7px 9px; font: inherit; font-size: 0.95rem; }
+      .plus-check { display: flex; gap: 8px; align-items: flex-start; color: var(--text); margin-bottom: 4px; }
+      .plus-check input[type=number] { width: 3.2rem; background: var(--surface2); border: 1px solid var(--border); color: var(--text); border-radius: 4px; padding: 2px 4px; font: inherit; }
+      .plus-cfg-actions { display: flex; align-items: center; gap: 10px; margin-top: 6px; }
+      .plus-cfg-actions .plus-dose-msg { margin: 0; }
+      .plus-field input:focus-visible, .plus-check input:focus-visible { outline: 2px solid #8E7DFF; outline-offset: 2px; }
       .plus-update-link { display: inline-flex; align-items: center; min-height: 22px; padding: 2px 8px; margin-left: 6px; border: 1px solid var(--border); border-radius: 6px; color: var(--muted); font-size: 0.74rem; text-decoration: none; white-space: nowrap; }
       .plus-update-link:hover { color: var(--text); border-color: #8E7DFF; }
       .plus-update-link:focus-visible, .plus-update-row:focus-visible { outline: 2px solid #8E7DFF; outline-offset: 2px; }
@@ -382,6 +489,7 @@
     mountDose();
     loadDli();
     if (hasCap('plus_ota')) mountUpdateLink();
+    if (hasCap('plus_config')) { mountConfig(); loadConfig(); }
     if (hasCap('clouds')) {
       mountClouds();
       pollClouds();

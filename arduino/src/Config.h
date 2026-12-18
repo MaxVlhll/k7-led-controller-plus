@@ -32,6 +32,7 @@ static constexpr const char* STATE_FILE    = "/state.json";
 // K7 Controller Plus
 static constexpr const char* CLOUDS_FILE   = "/clouds_config.json";
 static constexpr const char* DLI_FILE      = "/dli_calibration.json";
+static constexpr const char* PLUS_FILE     = "/plus_config.json";
 
 // ── Lamp protocol ─────────────────────────────────────────────────────────────
 static constexpr int K7_CHANNELS = 6;

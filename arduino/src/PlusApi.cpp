@@ -1,6 +1,7 @@
 #include "PlusApi.h"
 #include "Clouds.h"
 #include "PlusOta.h"
+#include "PlusControl.h"
 #include "Config.h"
 #include "Storage.h"
 #include <ArduinoJson.h>
@@ -51,6 +52,25 @@ void setupPlusApi(WebServer& server) {
         saveCloudsConfig();
         JsonDocument doc;
         buildCloudsDoc(doc);
+        sendDoc(server, doc);
+    });
+
+    // ── /api/plus/config (controller name, lamp refresh) ────────────────────
+    server.on("/api/plus/config", HTTP_GET, [&server]() {
+        JsonDocument doc;
+        buildPlusConfigDoc(doc);
+        sendDoc(server, doc);
+    });
+    server.on("/api/plus/config", HTTP_POST, [&server]() {
+        JsonDocument body;
+        if (deserializeJson(body, server.arg("plain")) != DeserializationError::Ok) {
+            sendErr(server, "Bad JSON", 400);
+            return;
+        }
+        applyPlusConfigDoc(body.as<JsonVariantConst>());
+        savePlusConfig();
+        JsonDocument doc;
+        buildPlusConfigDoc(doc);
         sendDoc(server, doc);
     });
 

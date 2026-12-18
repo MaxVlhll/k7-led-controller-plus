@@ -8,6 +8,7 @@
 #include "Rtc.h"
 #include "Clouds.h"
 #include "PlusApi.h"
+#include "PlusControl.h"
 #include <LittleFS.h>
 #include <ArduinoJson.h>
 #include <WebServer.h>
@@ -481,6 +482,7 @@ void setupApiServer(WebServer& server) {
         caps["clouds"] = true;      // K7 Controller Plus
         caps["plus_dli"] = true;    // K7 Controller Plus: light-dose calibration storage
         caps["plus_ota"] = true;    // K7 Controller Plus: browser updates at /update
+        caps["plus_config"] = true; // K7 Controller Plus: controller name, lamp refresh
         sendJson(server, doc);
     });
 
@@ -493,6 +495,7 @@ void setupApiServer(WebServer& server) {
         doc["build_date"] = __DATE__;
         doc["build_time"] = __TIME__;
         doc["rtc"] = !rtcPresent() ? "absent" : (rtcTimeValid() ? "ok" : "not_set");
+        doc["controller_name"] = gPlusConfig.name;
         sendJson(server, doc);
     });
 
@@ -554,6 +557,10 @@ void setupApiServer(WebServer& server) {
         JsonDocument cloudsDoc;
         buildCloudsDoc(cloudsDoc);
         backup["clouds"] = cloudsDoc.as<JsonObject>();
+
+        JsonDocument plusDoc;
+        buildPlusConfigDoc(plusDoc);
+        backup["plus"] = plusDoc.as<JsonObject>();
 
         JsonDocument profilesDoc;
         loadProfiles(profilesDoc);
@@ -658,6 +665,10 @@ void setupApiServer(WebServer& server) {
         if (backup["clouds"].is<JsonObjectConst>()) {
             applyCloudsDoc(backup["clouds"].as<JsonVariantConst>());
             saveCloudsConfig();
+        }
+        if (backup["plus"].is<JsonObjectConst>()) {
+            applyPlusConfigDoc(backup["plus"].as<JsonVariantConst>());
+            savePlusConfig();
         }
 
         if (!profilesDoc.isNull()) {

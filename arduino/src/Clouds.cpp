@@ -140,6 +140,8 @@ void cloudTask(void*) {
 
 }  // namespace
 
+bool cloudPassing() { return sCloudActive.load(); }
+
 void applyCloudDimming(uint8_t ch[K7_CHANNELS]) {
     int f = sFactorPermille.load();
     if (f >= 1000) return;

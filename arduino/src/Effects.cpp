@@ -1,5 +1,6 @@
 #include "Effects.h"
 #include "Clouds.h"
+#include "PlusControl.h"
 #include "Moon.h"
 #include <LittleFS.h>
 #include <ArduinoJson.h>
@@ -714,6 +715,7 @@ void queuePush(const uint8_t manual[K7_CHANNELS],
 
 void queuePreview(const uint8_t ch[K7_CHANNELS]) {
     if (!hPreviewQueue) return;
+    gPlusLastPreviewMs = millis();   // K7 Controller Plus: pause the lamp refresh while previewing
     xQueueOverwrite(hPreviewQueue, ch);
 }
 

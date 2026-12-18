@@ -50,6 +50,7 @@ static const char PLUS_UPDATE_PAGE[] PROGMEM = R"HTML(<!DOCTYPE html>
   <p class="muted">Install a new firmware from a <strong>.k7plus</strong> file downloaded from the K7 Controller Plus flash page. Your schedules and settings are kept.</p>
 
   <div class="panel">
+    <div class="row" id="nameRow" hidden><span class="muted">Controller</span><span id="cname"></span></div>
     <div class="row"><span class="muted">Installed</span><span id="cur">…</span></div>
     <div class="row"><span class="muted">Board</span><span id="board">…</span></div>
   </div>
@@ -93,6 +94,7 @@ static const char PLUS_UPDATE_PAGE[] PROGMEM = R"HTML(<!DOCTYPE html>
     info = d;
     $('cur').textContent = d.firmware;
     $('board').textContent = d.target;
+    if (d.name) { $('cname').textContent = d.name; $('nameRow').hidden = false; document.title = 'Update · ' + d.name + ' · K7 Controller Plus'; }
     if (!d.ota_ready) showPickMsg('This controller still uses the original memory layout. Flash it once over USB from the flash page, then updates work here.', true);
   }).catch(function () { $('cur').textContent = 'unknown'; $('board').textContent = 'unknown'; });
 

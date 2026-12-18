@@ -31,5 +31,8 @@ void buildCloudsDoc(JsonDocument& doc);
 // Multiply channels by the current cloud factor (no-op when no cloud is passing).
 void applyCloudDimming(uint8_t ch[K7_CHANNELS]);
 
+// True while a cloud is passing (the cloud task is sending every 2 s).
+bool cloudPassing();
+
 // Start the background cloud task (call once at startup, after effects).
 void startCloudTask();

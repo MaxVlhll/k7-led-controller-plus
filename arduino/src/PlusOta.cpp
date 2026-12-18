@@ -16,6 +16,7 @@
 #include "PlusOta.h"
 #include "BuildInfo.h"
 #include "PlusUpdatePage.h"
+#include "PlusControl.h"
 #include <LittleFS.h>
 #include <MD5Builder.h>
 #include <Update.h>
@@ -202,7 +203,8 @@ void setupPlusOta(WebServer& server) {
                       "\",\"running\":\"" + (running ? running->label : "?") +
                       "\",\"ota_ready\":" + (next ? "true" : "false") +
                       ",\"app_slot_size\":" + (next ? next->size : 0) +
-                      ",\"ui_size\":" + (ui ? ui->size : 0) + "}";
+                      ",\"ui_size\":" + (ui ? ui->size : 0) +
+                      ",\"name\":\"" + jsonEscape(gPlusConfig.name) + "\"}";
         sendJson(server, 200, body);
     });
 
